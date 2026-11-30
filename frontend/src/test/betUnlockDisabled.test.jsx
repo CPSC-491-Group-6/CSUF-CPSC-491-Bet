@@ -51,14 +51,11 @@ beforeEach(() => {
 });
 afterEach(() => cleanup());
 
-describe("Unlock Bet while backend is pending", () => {
-  test("shows a disabled Unlock Bet action and an explanation for locked creator bets", async () => {
+describe("Unlock Bet with its rollout flag explicitly disabled", () => {
+  test("shows a disabled Unlock Bet action for locked creator bets", async () => {
     showBet();
     const button = await screen.findByRole("button", { name: /unlock bet/i });
     expect(button).toBeDisabled();
-    expect(
-      screen.getByText(/unlocking requires backend support/i),
-    ).toBeInTheDocument();
     fireEvent.click(button);
     expect(unlockBet).not.toHaveBeenCalled();
   });

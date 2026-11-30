@@ -17,21 +17,22 @@ afterEach(() => {
 });
 
 describe("SCRUM-770 free-response resolution API", () => {
-  test("sends the final result and selected user IDs", async () => {
+  test("sends numeric winning IDs and accepts the implemented response", async () => {
     fetch.mockResolvedValue({
       ok: true,
       json: async () => ({
         bet: {
           status: "resolved",
           resolution_text: "112 - 105",
-          winning_user_ids: ["p1"],
         },
+        winners: [{ user_id: 21 }],
       }),
     });
 
     await resolveFreeResponseBetApi("bet 1", {
       resolution_text: " 112 - 105 ",
-      winning_user_ids: ["p1"],
+      // The form tracks checkbox values as strings.
+      winning_user_ids: ["21"],
     });
     expect(fetch).toHaveBeenCalledWith(
       "/api/bets/bet%201/resolve",
@@ -40,7 +41,7 @@ describe("SCRUM-770 free-response resolution API", () => {
         credentials: "include",
         body: JSON.stringify({
           resolution_text: "112 - 105",
-          winning_user_ids: ["p1"],
+          winning_user_ids: [21],
         }),
       }),
     );
@@ -53,8 +54,8 @@ describe("SCRUM-770 free-response resolution API", () => {
         bet: {
           status: "resolved",
           resolution_text: "Nobody won",
-          winning_user_ids: [],
         },
+        winners: [],
       }),
     });
     await expect(
@@ -75,6 +76,22 @@ describe("SCRUM-770 free-response resolution API", () => {
     expect(fetch).not.toHaveBeenCalled();
   });
 
+  test("rejects nonnumeric and duplicate winning user IDs", async () => {
+    await expect(
+      resolveFreeResponseBetApi("abc", {
+        resolution_text: "Final score",
+        winning_user_ids: ["unknown-user"],
+      }),
+    ).rejects.toThrow("Invalid winning participant selections");
+    await expect(
+      resolveFreeResponseBetApi("abc", {
+        resolution_text: "Final score",
+        winning_user_ids: ["21", 21],
+      }),
+    ).rejects.toThrow("Invalid winning participant selections");
+    expect(fetch).not.toHaveBeenCalled();
+  });
+
   test("rejects HTTP errors without reporting a successful resolution", async () => {
     fetch.mockResolvedValue({
       ok: false,
@@ -92,7 +109,7 @@ describe("SCRUM-770 free-response resolution API", () => {
   test("rejects a response that does not confirm resolved status", async () => {
     fetch.mockResolvedValue({
       ok: true,
-      json: async () => ({ bet: { status: "locked" } }),
+      json: async () => ({ bet: { status: "locked" }, winners: [] }),
     });
     await expect(
       resolveFreeResponseBetApi("abc", {

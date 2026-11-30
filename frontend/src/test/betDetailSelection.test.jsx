@@ -293,7 +293,7 @@ describe("SCRUM-823 Bet Details Answer Selection Regression", () => {
     expect(joinBet).not.toHaveBeenCalled();
   });
 
-  test("optionless bets show typed predictions and safely block unsupported joins", async () => {
+  test("optionless bets allow typed predictions to be submitted", async () => {
     getBet.mockResolvedValue(
       makeBet({
         options: [],
@@ -316,11 +316,16 @@ describe("SCRUM-823 Bet Details Answer Selection Regression", () => {
     expect(prediction).toHaveValue("Lakers 112-105");
     expect(
       screen.getByRole("button", { name: "Join with Invite Code" }),
-    ).toBeDisabled();
-    expect(
-      screen.getByText(/Free-response joining requires backend support/),
-    ).toBeInTheDocument();
-    expect(joinBet).not.toHaveBeenCalled();
+    ).toBeEnabled();
+    enterInviteCode();
+    submitJoin();
+    await waitFor(() =>
+      expect(joinBet).toHaveBeenCalledWith(
+        "INVITE823",
+        undefined,
+        "Lakers 112-105",
+      ),
+    );
   });
 
   test("vote counts reflect individual participant selections", async () => {

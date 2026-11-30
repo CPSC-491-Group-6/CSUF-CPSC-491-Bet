@@ -78,9 +78,10 @@
   font-weight: 650;
 }
 
-/* Invite code input and free-response predictions */
+/* Text inputs and free-response predictions */
+/* Radio buttons are excluded from full-width styling. */
 
-.join-page input,
+.join-page input:not([type="radio"]),
 .join-page textarea {
   width: 100%;
   padding: 13px 15px;
@@ -155,10 +156,17 @@
 
 .join-page .bet-preview {
   margin-top: 24px;
-  padding: 24px;
-  background: var(--bg-secondary);
-  border: 1px solid var(--border-primary);
-  border-radius: var(--radius-lg);
+}
+
+/* Display participants and status on separate lines */
+
+.join-page .bet-preview-info {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 16px 0;
+  color: var(--text-secondary);
 }
 
 .join-page .bet-preview h2,
@@ -175,6 +183,50 @@
 
 .join-page .bet-preview strong {
   color: var(--text-primary);
+}
+
+/* Multiple-choice answer selection */
+
+.join-page .bet-preview fieldset {
+  min-width: 0;
+  margin: 18px 0;
+  padding: 16px;
+  border: 1px solid var(--border-primary);
+  border-radius: var(--radius-md);
+}
+
+/* Space between individual answers */
+
+.join-page .bet-preview fieldset > div {
+  margin: 10px 0;
+}
+
+/* Keep answer buttons and text together on the left */
+
+.join-page .bet-preview fieldset label {
+  display: inline-flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 10px;
+  width: fit-content;
+  max-width: 100%;
+  margin-bottom: 0;
+  cursor: pointer;
+}
+
+/* Prevent radio buttons from stretching or shifting right */
+
+.join-page .bet-preview input[type="radio"] {
+  display: inline-block;
+  width: 18px;
+  height: 18px;
+  min-width: 18px;
+  flex: 0 0 18px;
+  margin: 0;
+  padding: 0;
+  accent-color: var(--accent-primary);
+  cursor: pointer;
 }
 
 /* Messages */

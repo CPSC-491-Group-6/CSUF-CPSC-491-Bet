@@ -56,7 +56,7 @@ export async function getBet(betId) {
  * Join a bet using its invitation code.
  *
  * selectedOptionID is used for multiple-choice bets.
- * predictionText is used for free-response bets once backend support is ready.
+ * predictionText is used for free-response bets.
  */
 export async function joinBet(inviteCode, selectedOptionID, predictionText) {
   // Retain the two-argument API call for existing multiple-choice joins.
@@ -73,7 +73,7 @@ export async function lockBet(betId) {
 }
 
 /**
- * Unlock a locked bet, after the creator-only backend endpoint is available.
+ * Unlock a locked bet via the creator-only backend endpoint.
  */
 export async function unlockBet(betId) {
   return unlockBetApi(betId);
@@ -87,7 +87,7 @@ export async function resolveBet(betId, winningOptionId) {
 }
 
 /**
- * Resolve a free-response bet after backend support is available.
+ * Resolve a free-response bet using the persisted resolution and winners.
  * winning_user_ids refer to participants' user_id values, not row IDs.
  */
 export async function resolveFreeResponseBet(betId, resolution) {

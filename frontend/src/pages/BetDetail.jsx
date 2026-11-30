@@ -147,7 +147,7 @@ export default function BetDetail() {
         return;
       }
       if (!FREE_RESPONSE_JOIN_ENABLED) {
-        setError("Free-response joining requires backend support.");
+        setError("Free-response joining is disabled in this environment.");
         return;
       }
     }
@@ -707,12 +707,6 @@ export default function BetDetail() {
                   placeholder="Enter your prediction"
                   disabled={joining || locking}
                 />
-                {!FREE_RESPONSE_JOIN_ENABLED && (
-                  <p className="bet-detail-note" role="status">
-                    Free-response joining requires backend support before
-                    answers can be saved.
-                  </p>
-                )}
               </div>
             )}
             <button
@@ -768,11 +762,6 @@ export default function BetDetail() {
             <LockOpen size={18} aria-hidden="true" />
             {unlocking ? "Unlocking..." : "Unlock Bet"}
           </button>
-          {!BET_UNLOCK_ENABLED && (
-            <p className="bet-detail-note" role="status">
-              Unlocking requires backend support and is not available yet.
-            </p>
-          )}
         </section>
       )}
 
