@@ -150,7 +150,7 @@ describe("SCRUM-823 Create Bet Creator Selection UI", () => {
     expect(payload.creator_selected_option_index).toBe(1);
   });
 
-  test("changing the selected answer resets the selection", () => {
+  test("editing a valid selected answer preserves selection", async () => {
     renderForm();
     fillTitle();
     toggleOptions();
@@ -158,15 +158,45 @@ describe("SCRUM-823 Create Bet Creator Selection UI", () => {
     fireEvent.click(screen.getByRole("radio", { name: "Yes" }));
 
     fireEvent.change(screen.getByLabelText("Answer 1"), {
-      target: { value: "Maybe" },
+      target: { value: "Definitely Yes" },
     });
 
-    expect(screen.getByRole("radio", { name: "Maybe" })).not.toBeChecked();
+    expect(
+      screen.getByRole("radio", { name: "Definitely Yes" }),
+    ).toBeChecked();
+
+    submitForm();
+
+    await waitFor(() => {
+      expect(createBet).toHaveBeenCalledTimes(1);
+    });
+
+    const payload = createBet.mock.calls[0][1];
+
+    expect(payload.options).toEqual(["Definitely Yes", "No"]);
+    expect(payload.creator_selected_option_index).toBe(0);
+  });
+
+  test("clearing a selected answer resets selection", () => {
+    renderForm();
+    fillTitle();
+    toggleOptions();
+
+    fireEvent.click(screen.getByRole("radio", { name: "Yes" }));
+
+    fireEvent.change(screen.getByLabelText("Answer 1"), {
+      target: { value: "" },
+    });
+
+    expect(
+      screen.getByRole("radio", {
+        name: "Answer 1 (enter an answer first)",
+      }),
+    ).not.toBeChecked();
 
     submitForm();
 
     expect(screen.getByText("Please select your answer.")).toBeInTheDocument();
-
     expect(createBet).not.toHaveBeenCalled();
   });
 

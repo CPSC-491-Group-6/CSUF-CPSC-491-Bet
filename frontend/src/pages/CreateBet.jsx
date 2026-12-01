@@ -56,7 +56,7 @@ function CreateBet() {
    * Update one answer choice without modifying the others.
    */
   const handleOptionChange = (index, value) => {
-    if (selectedOptionIndex === index) {
+    if (selectedOptionIndex === index && !value.trim()) {
       setSelectedOptionIndex(null);
     }
     setOptionLabels((previous) =>
