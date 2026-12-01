@@ -108,9 +108,6 @@ describe("SCRUM-770 free-response resolution", () => {
       screen.getByRole("button", { name: "Review Resolution" }),
     ).toBeDisabled();
     expect(onResolve).not.toHaveBeenCalled();
-    expect(
-      screen.getByText(/waiting for backend support/i),
-    ).toBeInTheDocument();
   });
 
   test("does not submit if some participants have missing predictions", () => {

@@ -107,17 +107,25 @@ export default function ResolveBet({ bet, currentUserId, onResolve }) {
 
           {error && <p role="alert">{error}</p>}
 
-          <button
-            type="button"
-            onClick={() => setShowConfirmation(false)}
-            disabled={resolving}
-          >
-            Cancel
-          </button>
+          <div className="resolve-bet-actions">
+            <button
+              type="button"
+              className="bet-join-button resolve-bet-cancel"
+              onClick={() => setShowConfirmation(false)}
+              disabled={resolving}
+            >
+              Cancel
+            </button>
 
-          <button type="button" onClick={handleConfirm} disabled={resolving}>
-            {resolving ? "Resolving..." : "Confirm Resolution"}
-          </button>
+            <button
+              type="button"
+              className="bet-join-button"
+              onClick={handleConfirm}
+              disabled={resolving}
+            >
+              {resolving ? "Resolving..." : "Confirm Resolution"}
+            </button>
+          </div>
         </>
       )}
     </section>

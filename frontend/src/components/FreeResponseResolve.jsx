@@ -5,9 +5,8 @@ import "../styles/FreeResponseResolve.css";
 /**
  * Frontend for resolving a locked bet with written predictions.
  *
- * Backend contract (not yet implemented):
- * POST /api/bets/:betId/resolve
- * { resolution_text: string, winning_user_ids: string[] }
+ * Implemented endpoint: POST /api/bets/:betId/resolve
+ * { resolution_text: string, winning_user_ids: number[] }
  *
  * Only participant user IDs from the authenticated bet detail response are sent.
  */
@@ -123,12 +122,6 @@ export default function FreeResponseResolve({
         nobody won.
       </p>
 
-      {!enabled && (
-        <p className="free-response-resolve-note" role="status">
-          Free-response resolution is waiting for backend support. No results
-          can be submitted yet.
-        </p>
-      )}
       {missingPredictions && (
         <p className="free-response-resolve-note" role="status">
           Some participant predictions are unavailable. This bet cannot be
@@ -244,6 +237,7 @@ export default function FreeResponseResolve({
           <div className="free-response-resolve-actions">
             <button
               type="button"
+              className="bet-join-button free-response-resolve-back"
               onClick={() => {
                 setConfirming(false);
                 setError("");

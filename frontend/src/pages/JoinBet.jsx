@@ -120,7 +120,7 @@ export default function JoinBet() {
         return;
       }
       if (!FREE_RESPONSE_JOIN_ENABLED) {
-        setError("Free-response joining requires backend support.");
+        setError("Free-response joining is disabled in this environment.");
         return;
       }
     }
@@ -363,7 +363,12 @@ export default function JoinBet() {
               {selectedBet.max_participants ?? "N/A"}
             </span>
 
-            <span>{selectedBet.visibility || "Private"}</span>
+            <span>
+              Status:{" "}
+              {(selectedBet.visibility || "private").toLowerCase() === "public"
+                ? "Public"
+                : "Private"}
+            </span>
           </div>
 
           {getJoinMessage(selectedBet) && (
@@ -406,12 +411,6 @@ export default function JoinBet() {
                 placeholder="Enter your prediction"
                 disabled={joining || loading}
               />
-              {!FREE_RESPONSE_JOIN_ENABLED && (
-                <p role="status">
-                  Free-response joining requires backend support before answers
-                  can be saved.
-                </p>
-              )}
             </div>
           )}
 

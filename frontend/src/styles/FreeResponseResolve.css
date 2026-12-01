@@ -127,3 +127,23 @@
   font-size: 13px;
   font-weight: 700;
 }
+
+/* Use the same blue confirmation controls for free-response bets. */
+.bet-detail-page .free-response-resolve-actions .bet-join-button {
+  flex: 1 1 180px;
+  width: auto;
+  max-width: none;
+  margin-top: 0;
+}
+
+.bet-detail-page .free-response-resolve-actions .free-response-resolve-back {
+  background: var(--accent-soft);
+  border-color: var(--accent-primary);
+  color: #93c5fd;
+}
+
+.bet-detail-page
+  .free-response-resolve-actions
+  .free-response-resolve-back:hover:not(:disabled) {
+  background: rgba(22, 131, 255, 0.23);
+}

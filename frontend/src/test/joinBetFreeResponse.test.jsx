@@ -1,4 +1,10 @@
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import {
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, describe, expect, test, vi } from "vitest";
 import JoinBet from "../pages/JoinBet";
@@ -18,7 +24,8 @@ afterEach(() => {
 });
 
 describe("SCRUM-770 free-response Join page", () => {
-  test("shows a prediction field but blocks joins while backend support is off", async () => {
+  test("joins an optionless bet with a saved typed prediction", async () => {
+    joinBet.mockResolvedValue({ id: "bet-1" });
     vi.stubGlobal(
       "fetch",
       vi.fn().mockResolvedValue({
@@ -54,10 +61,15 @@ describe("SCRUM-770 free-response Join page", () => {
     fireEvent.change(field, { target: { value: "Lakers 112-105" } });
 
     expect(field).toHaveValue("Lakers 112-105");
-    expect(screen.getByRole("button", { name: "Join Bet" })).toBeDisabled();
-    expect(
-      screen.getByText(/Free-response joining requires backend support/),
-    ).toBeInTheDocument();
-    expect(joinBet).not.toHaveBeenCalled();
+    const joinButton = screen.getByRole("button", { name: "Join Bet" });
+    expect(joinButton).toBeEnabled();
+    fireEvent.click(joinButton);
+    await waitFor(() =>
+      expect(joinBet).toHaveBeenCalledWith(
+        "INVITE123",
+        undefined,
+        "Lakers 112-105",
+      ),
+    );
   });
 });

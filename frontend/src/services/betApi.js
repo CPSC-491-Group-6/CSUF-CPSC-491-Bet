@@ -272,14 +272,13 @@ export async function lockBetApi(betId) {
 }
 
 /**
- * Future creator-only API contract:
- * POST /api/bets/:betId/unlock
- * Returns { bet: { ..., status: "open" } }
- * Backend must enforce LOCKED -> OPEN (never RESOLVED -> OPEN).
+ * Creator-only endpoint: POST /api/bets/:betId/unlock
+ * Returns { bet: { ..., status: "open" } }.
+ * The backend enforces LOCKED -> OPEN (never RESOLVED -> OPEN).
  */
 export async function unlockBetApi(betId) {
   if (!BET_UNLOCK_ENABLED) {
-    throw new Error("Unlock Bet requires backend support.");
+    throw new Error("Unlock Bet is disabled in this environment.");
   }
   if (betId == null || !String(betId).trim()) {
     throw new Error("A bet ID is required.");
@@ -327,15 +326,16 @@ export async function resolveBetApi(betId, winningOptionId) {
 }
 
 /**
- * Future backend contract for free-response resolution.
+ * Resolve a free-response bet using the implemented backend contract.
  * POST /api/bets/:betId/resolve
- * { resolution_text: string, winning_user_ids: string[] }
- *
- * Keep this endpoint gated until backend verification is complete.
+ * { resolution_text: string, winning_user_ids: number[] }
+ * The response contains { bet, winners }.
  */
 export async function resolveFreeResponseBetApi(betId, resolution) {
   if (!FREE_RESPONSE_RESOLVE_ENABLED) {
-    throw new Error("Free-response resolution requires backend support.");
+    throw new Error(
+      "Free-response resolution is disabled in this environment.",
+    );
   }
 
   if (betId == null || !String(betId).trim()) {
@@ -351,32 +351,37 @@ export async function resolveFreeResponseBetApi(betId, resolution) {
   ) {
     throw new Error("Final outcome must be between 1 and 500 characters.");
   }
+  if (!Array.isArray(winningUserIds)) {
+    throw new Error("Invalid winning participant selections.");
+  }
+
+  // Checkbox values are strings, but the backend requires integer user IDs.
+  const numericWinnerIds = winningUserIds.map(Number);
   if (
-    !Array.isArray(winningUserIds) ||
-    winningUserIds.some((id) => typeof id !== "string" || !id.trim()) ||
-    new Set(winningUserIds).size !== winningUserIds.length
+    numericWinnerIds.some((id) => !Number.isSafeInteger(id) || id <= 0) ||
+    new Set(numericWinnerIds).size !== numericWinnerIds.length
   ) {
     throw new Error("Invalid winning participant selections.");
   }
 
-  const response = await fetch(
+  const response = await authenticatedFetch(
     `${BET_API_URL}/${encodeURIComponent(betId)}/resolve`,
     {
       method: "POST",
-      credentials: "include",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         resolution_text: resolutionText.trim(),
-        winning_user_ids: winningUserIds,
+        winning_user_ids: numericWinnerIds,
       }),
     },
   );
 
   const data = await handleResponse(response);
   if (
-    String(data?.bet?.status).toLowerCase() !== "resolved" ||
+    !data?.bet ||
+    String(data.bet.status).toLowerCase() !== "resolved" ||
     typeof data.bet.resolution_text !== "string" ||
-    !Array.isArray(data.bet.winning_user_ids)
+    !Array.isArray(data.winners)
   ) {
     throw new Error("Invalid Free-response Resolve API response.");
   }

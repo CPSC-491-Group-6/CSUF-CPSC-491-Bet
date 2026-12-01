@@ -9,3 +9,21 @@
   color: #b42318;
   margin-top: 12px;
 }
+
+/* Match confirmation controls to the existing blue Bet Detail buttons. */
+.bet-detail-page .resolve-bet-actions .bet-join-button {
+  flex: 1 1 180px;
+  width: auto;
+  max-width: none;
+  margin-top: 0;
+}
+
+.bet-detail-page .resolve-bet-actions .resolve-bet-cancel {
+  background: var(--accent-soft);
+  border-color: var(--accent-primary);
+  color: #93c5fd;
+}
+
+.bet-detail-page .resolve-bet-actions .resolve-bet-cancel:hover:not(:disabled) {
+  background: rgba(22, 131, 255, 0.23);
+}
