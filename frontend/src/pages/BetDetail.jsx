@@ -1,3 +1,4 @@
+
 import { useEffect, useState } from "react";
 import { useLocation, useNavigate, useParams } from "react-router-dom";
 import {
@@ -18,7 +19,13 @@ import InviteCode from "../components/InviteCode";
 import { useAuth } from "../context/useAuth";
 import { FREE_RESPONSE_JOIN_ENABLED } from "../config/freeResponse";
 import { BET_UNLOCK_ENABLED } from "../config/betUnlock";
-import { getBet, joinBet, lockBet, unlockBet } from "../services/betService";
+import {
+  getBet,
+  joinBet,
+  joinPublicBet,
+  lockBet,
+  unlockBet,
+} from "../services/betService";
 import "../styles/BetDetail.css";
 import ResolveBet from "../components/ResolveBet";
 import FreeResponseResolve from "../components/FreeResponseResolve";
@@ -49,6 +56,7 @@ export default function BetDetail() {
       setError("");
       setNotice("");
       setBet(null);
+      setInviteCode("");
       setSelectedOptionId("");
       setPredictionText("");
       setUsingPreview(false);
@@ -125,40 +133,67 @@ export default function BetDetail() {
     return updated;
   }
 
+  /**
+   * Sprint 6 - Public and Private Bet Joining
+   *
+   * Public bets use the direct joining endpoint.
+   * Private bets continue to require an invitation code.
+   */
   async function handleJoin(event) {
     event.preventDefault();
-    if (joining || locking || usingPreview) return;
+    if (joining || locking || usingPreview || !canJoin) return;
 
     setError("");
     setNotice("");
+
     const code = inviteCode.trim();
 
-    if (!code) {
+    // Only private bets require an invitation code.
+    if (!isPublic && !code) {
       setError("Please enter an invite code.");
       return;
     }
+
     if (bet.options?.length > 0 && !selectedOptionId) {
       setError("Please select an answer before joining.");
       return;
     }
+
     if (!bet.options?.length) {
       if (!predictionText.trim()) {
         setError("Please enter your prediction before joining.");
         return;
       }
+
       if (!FREE_RESPONSE_JOIN_ENABLED) {
         setError("Free-response joining is disabled in this environment.");
         return;
       }
     }
+
     setJoining(true);
 
     try {
-      if (bet.options?.length > 0) {
-        await joinBet(code, selectedOptionId);
+      // Public bets are joined directly using their bet ID.
+      if (isPublic) {
+        if (bet.options?.length > 0) {
+          await joinPublicBet(betId, selectedOptionId);
+        } else {
+          await joinPublicBet(
+            betId,
+            undefined,
+            predictionText.trim(),
+          );
+        }
       } else {
-        await joinBet(code, undefined, predictionText.trim());
+        // Preserve invitation-code joining for private bets.
+        if (bet.options?.length > 0) {
+          await joinBet(code, selectedOptionId);
+        } else {
+          await joinBet(code, undefined, predictionText.trim());
+        }
       }
+
       try {
         await refreshBet();
         setNotice("You successfully joined this bet.");
@@ -167,6 +202,7 @@ export default function BetDetail() {
           "Join succeeded, but updated bet details could not be loaded.",
         );
       }
+
       setInviteCode("");
       setSelectedOptionId("");
       setPredictionText("");
@@ -285,6 +321,7 @@ export default function BetDetail() {
     participantCount >= maxParticipants;
 
   const status = String(bet.status || "unknown").toLowerCase();
+
   // A multiple-choice winner is anyone whose saved prediction matches
   // the server-confirmed winning option. Never infer winners before resolution.
   const multipleChoiceWinners =
@@ -296,23 +333,29 @@ export default function BetDetail() {
               String(bet.winning_option_id),
         )
       : [];
+
   const winnerDataIncomplete =
     participantCount > participants.length ||
     participants.some((participant) => participant.selected_option_id == null);
+
   const visibility = String(bet.visibility || "private").toLowerCase();
   const isPublic = visibility === "public";
+
   const displayStatus =
     status === "open" && isFull
       ? "Full"
       : status.charAt(0).toUpperCase() + status.slice(1);
+
   const statusClass = `bet-detail-status--${displayStatus.toLowerCase()}`;
 
   const creatorId = bet.creator_id ?? bet.created_by;
   const currentUserId = user?.id ?? user?.userID;
+
   const isCreator =
     currentUserId != null &&
     creatorId != null &&
     String(currentUserId) === String(creatorId);
+
   const myParticipation = participants.find(
     (participant) =>
       currentUserId != null &&
@@ -328,13 +371,18 @@ export default function BetDetail() {
     !isCreator &&
     !isParticipant &&
     !usingPreview;
+
   const canLock = status === "open" && isCreator && !usingPreview;
   const canUnlock = status === "locked" && isCreator && !usingPreview;
+
+  // Sprint 6: Only private bet creators receive an invitation code.
   const betInviteCode =
-    isCreator && !usingPreview
+    isCreator && !usingPreview && !isPublic
       ? (bet.join_code ?? bet.invite_code ?? bet.inviteCode ?? "")
       : "";
-  const showInviteSection = isCreator && !usingPreview;
+
+  const showInviteSection =
+    isCreator && !usingPreview && !isPublic;
 
   async function handleResolve(winningOptionId) {
     setError("");
@@ -382,7 +430,9 @@ export default function BetDetail() {
       options: result.bet.options ?? previous.options ?? [],
       participants: result.bet.participants ?? previous.participants ?? [],
     }));
+
     setNotice("Bet resolved successfully.");
+
     try {
       await refreshBet();
     } catch {
@@ -390,6 +440,7 @@ export default function BetDetail() {
         "Bet resolved successfully, but the latest details could not be loaded.",
       );
     }
+
     return result;
   }
 
@@ -409,6 +460,7 @@ export default function BetDetail() {
           {error}
         </p>
       )}
+
       {notice && (
         <p role="status" className="bet-detail-success">
           <CircleCheck size={18} aria-hidden="true" />
@@ -424,6 +476,7 @@ export default function BetDetail() {
             </span>
             <h1>{bet.title}</h1>
           </div>
+
           <span className={`bet-detail-status ${statusClass}`}>
             {displayStatus}
           </span>
@@ -446,6 +499,7 @@ export default function BetDetail() {
               </p>
             </div>
           </div>
+
           <div className="bet-detail-info-item">
             {isPublic ? (
               <Globe2 size={20} aria-hidden="true" />
@@ -457,6 +511,7 @@ export default function BetDetail() {
               <p>{isPublic ? "Public" : "Private"}</p>
             </div>
           </div>
+
           <div className="bet-detail-info-item">
             <CircleDot size={20} aria-hidden="true" />
             <div>
@@ -561,6 +616,7 @@ export default function BetDetail() {
                 participant.username ??
                 participant.name ??
                 `Participant ${index + 1}`;
+
               const isParticipantCreator =
                 creatorId != null &&
                 participantId != null &&
@@ -575,10 +631,12 @@ export default function BetDetail() {
                     <UserRound size={17} aria-hidden="true" />
                     {participantName}
                   </span>
+
                   <span className="bet-participant-meta">
                     {isParticipantCreator && (
                       <span className="bet-creator-label">Creator</span>
                     )}
+
                     {options.length === 0 &&
                       typeof participant.prediction_text === "string" &&
                       (status === "resolved" ||
@@ -588,6 +646,7 @@ export default function BetDetail() {
                           {participant.prediction_text}
                         </span>
                       )}
+
                     {status === "resolved" &&
                       options.length === 0 &&
                       Array.isArray(bet.winning_user_ids) &&
@@ -596,6 +655,7 @@ export default function BetDetail() {
                       ) && (
                         <span className="bet-participant-winner">Winner</span>
                       )}
+
                     {status === "resolved" &&
                       options.length > 0 &&
                       bet.winning_option_id != null &&
@@ -604,6 +664,7 @@ export default function BetDetail() {
                         String(bet.winning_option_id) && (
                         <span className="bet-participant-winner">Winner</span>
                       )}
+
                     {options.length > 0 && (
                       <span className="bet-participant-answer">
                         {participant.selected_option_id
@@ -627,14 +688,17 @@ export default function BetDetail() {
                 : "No participants yet."}
           </p>
         )}
+
         {isCreator && (
           <p className="bet-detail-note">You are the creator of this bet.</p>
         )}
+
         {isParticipant && !isCreator && (
           <p className="bet-detail-note">You are participating in this bet.</p>
         )}
       </section>
 
+      {/* Invitation codes are displayed only for private bet creators. */}
       {showInviteSection && (
         <section className="bet-detail-card bet-detail-invite-card">
           <InviteCode inviteCode={betInviteCode} />
@@ -651,6 +715,7 @@ export default function BetDetail() {
           This bet is locked and cannot accept new participants.
         </p>
       )}
+
       {status === "open" && isFull && (
         <p className="bet-detail-note bet-detail-state-note">
           This bet has reached its participant limit.
@@ -663,38 +728,39 @@ export default function BetDetail() {
             <UserRoundPlus size={21} aria-hidden="true" />
             Join Bet
           </h2>
+
           {isPublic ? (
-            <>
-              <p>
-                This is a public bet. Anyone with an account can join while
-                spots are available.
-              </p>
-              <p className="bet-detail-note" role="status">
-                This page currently uses invite-code joining, including for
-                public bets.
-              </p>
-              <h3>Join with Invite Code</h3>
-              <p>If you have an invite code, you can still use it below.</p>
-            </>
+            <p>
+              This is a public bet. Anyone with an account can join while
+              spots are available. No invite code is required.
+            </p>
           ) : (
             <p>
               This is a private bet. A valid invite code is required to join.
             </p>
           )}
+
           <form className="bet-detail-join-form" onSubmit={handleJoin}>
-            <label htmlFor="betInviteCode">
-              <KeyRound size={17} aria-hidden="true" />
-              Invite Code
-            </label>
-            <input
-              id="betInviteCode"
-              type="text"
-              value={inviteCode}
-              onChange={(event) => setInviteCode(event.target.value)}
-              placeholder="Enter invite code"
-              disabled={joining || locking}
-              autoComplete="off"
-            />
+            {/* Only private bets require an invitation code input. */}
+            {!isPublic && (
+              <>
+                <label htmlFor="betInviteCode">
+                  <KeyRound size={17} aria-hidden="true" />
+                  Invite Code
+                </label>
+
+                <input
+                  id="betInviteCode"
+                  type="text"
+                  value={inviteCode}
+                  onChange={(event) => setInviteCode(event.target.value)}
+                  placeholder="Enter invite code"
+                  disabled={joining || locking}
+                  autoComplete="off"
+                />
+              </>
+            )}
+
             {options.length === 0 && (
               <div className="bet-join-prediction">
                 <label htmlFor="detailPrediction">Your Prediction</label>
@@ -709,6 +775,7 @@ export default function BetDetail() {
                 />
               </div>
             )}
+
             <button
               className="bet-join-button"
               type="submit"
@@ -718,7 +785,11 @@ export default function BetDetail() {
                 (options.length === 0 && !FREE_RESPONSE_JOIN_ENABLED)
               }
             >
-              {joining ? "Joining..." : "Join with Invite Code"}
+              {joining
+                ? "Joining..."
+                : isPublic
+                  ? "Join Bet"
+                  : "Join with Invite Code"}
             </button>
           </form>
         </section>
@@ -797,6 +868,7 @@ export default function BetDetail() {
               ? bet.resolution_text
               : "Final outcome details are unavailable."}
           </p>
+
           {Array.isArray(bet.winning_user_ids) ? (
             <p>
               {bet.winning_user_ids.length === 0
@@ -814,7 +886,7 @@ export default function BetDetail() {
           <div className="winning-outcome-header">
             <div className="winning-outcome-heading">
               <span className="winning-outcome-icon">
-                <Trophy size={24} aria-hidden="true" />
+                <Trophy size={24} />
               </span>
 
               <div>
@@ -851,10 +923,12 @@ export default function BetDetail() {
             <h3 id="winning-outcome-winners-heading">
               Winners ({multipleChoiceWinners.length})
             </h3>
+
             {multipleChoiceWinners.length > 0 ? (
               <ul className="winning-outcome-winners-list">
                 {multipleChoiceWinners.map((participant, index) => {
                   const participantId = participant.user_id ?? participant.id;
+
                   return (
                     <li key={participantId ?? index}>
                       <Trophy size={17} aria-hidden="true" />
@@ -872,6 +946,7 @@ export default function BetDetail() {
                 No recorded participant selections matched the winning answer.
               </p>
             )}
+
             {winnerDataIncomplete && (
               <p className="winning-outcome-winners-note">
                 Some participant answers are unavailable; the winners list may
@@ -879,6 +954,7 @@ export default function BetDetail() {
               </p>
             )}
           </section>
+
           <p className="winning-outcome-description">
             This bet has been resolved. The final outcome cannot be changed.
           </p>

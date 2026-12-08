@@ -1,3 +1,4 @@
+
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import {
@@ -247,8 +248,8 @@ function CreateBet() {
 
           <p className="form-help">
             {visibility === "public"
-              ? "Other users can discover this bet. You can also share its invite code."
-              : "Only users with a valid invite code should be allowed to join this private bet."}
+              ? "Other users can discover and join this bet without an invite code."
+              : "Only users with a valid invite code can join this private bet."}
           </p>
 
           {includeOptions && (
@@ -263,25 +264,33 @@ function CreateBet() {
             </>
           )}
 
-          <h2>Invite Code</h2>
+          {/* Sprint 6: Only private bets display invitation codes. */}
+          {visibility === "private" && (
+            <>
+              <h2>Invite Code</h2>
 
-          <p>Share this code with other users so they can join your bet.</p>
+              <p>Share this code with other users so they can join your bet.</p>
 
-          {joinCode ? (
-            <div className="join-code-display">
-              <strong>{joinCode}</strong>
+              {joinCode ? (
+                <div className="join-code-display">
+                  <strong>{joinCode}</strong>
 
-              <button type="button" onClick={() => handleCopyCode(joinCode)}>
-                Copy Code
-              </button>
-            </div>
-          ) : (
-            <p className="form-help" role="status">
-              Invite code not available yet.
-            </p>
+                  <button
+                    type="button"
+                    onClick={() => handleCopyCode(joinCode)}
+                  >
+                    Copy Code
+                  </button>
+                </div>
+              ) : (
+                <p className="form-help" role="status">
+                  Invite code not available yet.
+                </p>
+              )}
+
+              {copyStatus && <p role="status">{copyStatus}</p>}
+            </>
           )}
-
-          {copyStatus && <p role="status">{copyStatus}</p>}
 
           {createdBet.id && (
             <button
@@ -411,7 +420,7 @@ function CreateBet() {
           <p id="visibility-help" className="form-help">
             {formData.visibility === "private"
               ? "Private: Your bet will not appear in public listings. Other users must have a valid invite code to join."
-              : "Public: Your bet can appear in public listings. Invite-code joining is available."}
+              : "Public: Your bet can appear in public listings. Authenticated users can join directly without an invite code."}
           </p>
 
           {errors.visibility && (
@@ -530,6 +539,7 @@ function CreateBet() {
                   {errors.options}
                 </p>
               )}
+
               <div
                 className="form-group creator-answer-selection"
                 role="radiogroup"
@@ -541,6 +551,7 @@ function CreateBet() {
                 }
               >
                 <h3 id="creator-answer-heading">Select Your Answer</h3>
+
                 <p id="creator-answer-help" className="form-help">
                   Choose your own answer to this bet, not the winning outcome.
                 </p>

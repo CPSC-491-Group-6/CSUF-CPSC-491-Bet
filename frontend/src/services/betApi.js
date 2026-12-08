@@ -1,3 +1,4 @@
+
 /*
  * SCRUM-744 - Bet API integration
  * SCRUM-747 - Sprint 4 Frontend Integration
@@ -232,6 +233,82 @@ export async function joinBetApi(inviteCode, selectedOptionID, predictionText) {
     },
     body: JSON.stringify(payload),
   });
+
+  const data = await handleResponse(response);
+
+  if (
+    !data?.participation ||
+    !data?.bet ||
+    typeof data.bet !== "object" ||
+    data.bet.id == null
+  ) {
+    throw new Error("Invalid Join Bet API response.");
+  }
+
+  return data.bet;
+}
+
+/**
+ * Sprint 6 - Direct Public Bet Joining
+ *
+ * POST /api/bets/:betId/join
+ *
+ * Join a public bet directly without an invitation code.
+ * Supports multiple-choice and free-response bets.
+ */
+export async function joinPublicBetApi(
+  betId,
+  selectedOptionID,
+  predictionText,
+) {
+  if (
+    betId === undefined ||
+    betId === null ||
+    String(betId).trim() === ""
+  ) {
+    throw new Error("A bet ID is required.");
+  }
+
+  const payload = {};
+
+  if (selectedOptionID !== undefined && selectedOptionID !== null) {
+    if (
+      typeof selectedOptionID !== "string" ||
+      selectedOptionID.trim().length === 0 ||
+      selectedOptionID.length > 100
+    ) {
+      throw new Error("Invalid selected answer.");
+    }
+
+    payload.selected_option_id = selectedOptionID;
+  }
+
+  if (predictionText !== undefined) {
+    if (selectedOptionID !== undefined && selectedOptionID !== null) {
+      throw new Error("Choose an option or enter a prediction, not both.");
+    }
+
+    if (
+      typeof predictionText !== "string" ||
+      !predictionText.trim() ||
+      predictionText.trim().length > 500
+    ) {
+      throw new Error("Prediction must be between 1 and 500 characters.");
+    }
+
+    payload.prediction_text = predictionText.trim();
+  }
+
+  const response = await authenticatedFetch(
+    `${BET_API_URL}/${encodeURIComponent(betId)}/join`,
+    {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify(payload),
+    },
+  );
 
   const data = await handleResponse(response);
 
