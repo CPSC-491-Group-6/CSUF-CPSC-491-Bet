@@ -544,3 +544,56 @@ describe("SCRUM-772 frontend bet lifecycle regression", () => {
     await waitFor(() => expect(getBetHistory).toHaveBeenCalledTimes(2));
   });
 });
+
+describe("Sprint 6 Bet Management regression tests", () => {
+  test("canceling Lock Bet keeps the bet open", async () => {
+    seedBet();
+
+    vi.stubGlobal("confirm", vi.fn(() => false));
+
+    renderApplication(`/bets/${betId}`);
+
+    const lockButton = await screen.findByRole("button", {
+      name: "Lock Bet",
+    });
+
+    fireEvent.click(lockButton);
+
+    expect(window.confirm).toHaveBeenCalledWith(
+      "Are you sure you want to lock this bet?",
+    );
+
+    expect(lockBet).not.toHaveBeenCalled();
+    expect(savedBet.status).toBe("open");
+    expect(lockButton).toBeEnabled();
+  });
+
+  test("successful Lock with failed refresh displays a warning", async () => {
+    seedBet();
+
+    getBet.mockResolvedValueOnce(snapshot(savedBet));
+    getBet.mockRejectedValueOnce(
+      new Error("Unable to refresh bet details."),
+    );
+
+    renderApplication(`/bets/${betId}`);
+
+    fireEvent.click(
+      await screen.findByRole("button", { name: "Lock Bet" }),
+    );
+
+    expect(
+      await screen.findByText(
+        "Lock request succeeded, but the latest bet status could not be loaded.",
+      ),
+    ).toBeInTheDocument();
+
+    expect(lockBet).toHaveBeenCalledExactlyOnceWith(betId);
+    expect(getBet).toHaveBeenCalledTimes(2);
+    expect(savedBet.status).toBe("locked");
+
+    expect(
+      screen.queryByText("Bet locked successfully."),
+    ).not.toBeInTheDocument();
+  });
+});
