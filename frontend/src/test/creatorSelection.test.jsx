@@ -161,9 +161,7 @@ describe("SCRUM-823 Create Bet Creator Selection UI", () => {
       target: { value: "Definitely Yes" },
     });
 
-    expect(
-      screen.getByRole("radio", { name: "Definitely Yes" }),
-    ).toBeChecked();
+    expect(screen.getByRole("radio", { name: "Definitely Yes" })).toBeChecked();
 
     submitForm();
 
@@ -282,6 +280,117 @@ describe("SCRUM-823 Create Bet Creator Selection UI", () => {
 
     expect(
       screen.queryByText("Bet Created Successfully!"),
+    ).not.toBeInTheDocument();
+  });
+  test("changing the creator answer clears a stale backend error", async () => {
+    createBet.mockRejectedValueOnce(
+      new Error("Selected answer index is invalid."),
+    );
+
+    renderForm();
+    fillTitle();
+    toggleOptions();
+
+    fireEvent.click(screen.getByRole("radio", { name: "Yes" }));
+    submitForm();
+
+    expect(
+      await screen.findByText("Selected answer index is invalid."),
+    ).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("radio", { name: "No" }));
+
+    expect(screen.getByRole("radio", { name: "No" })).toBeChecked();
+
+    expect(
+      screen.queryByText("Selected answer index is invalid."),
+    ).not.toBeInTheDocument();
+
+    submitForm();
+
+    await waitFor(() => {
+      expect(createBet).toHaveBeenCalledTimes(2);
+    });
+
+    expect(createBet.mock.calls[1][1].creator_selected_option_index).toBe(1);
+
+    expect(
+      await screen.findByRole("heading", {
+        name: "Bet Created Successfully!",
+      }),
+    ).toBeInTheDocument();
+  });
+  test("adding an answer clears a stale backend error", async () => {
+    createBet.mockRejectedValueOnce(new Error("Invalid answer options."));
+
+    renderForm();
+    fillTitle();
+    toggleOptions();
+
+    fireEvent.click(screen.getByRole("radio", { name: "Yes" }));
+    submitForm();
+
+    expect(
+      await screen.findByText("Invalid answer options."),
+    ).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "Add Answer" }));
+
+    expect(screen.getByLabelText("Answer 3")).toBeInTheDocument();
+    expect(
+      screen.queryByText("Invalid answer options."),
+    ).not.toBeInTheDocument();
+  });
+
+  test("removing an answer clears a stale backend error", async () => {
+    createBet.mockRejectedValueOnce(new Error("Invalid answer options."));
+
+    renderForm();
+    fillTitle();
+    toggleOptions();
+
+    fireEvent.click(screen.getByRole("button", { name: "Add Answer" }));
+
+    fireEvent.change(screen.getByLabelText("Answer 3"), {
+      target: { value: "Maybe" },
+    });
+
+    fireEvent.click(screen.getByRole("radio", { name: "Yes" }));
+    submitForm();
+
+    expect(
+      await screen.findByText("Invalid answer options."),
+    ).toBeInTheDocument();
+
+    fireEvent.click(
+      screen.getAllByRole("button", { name: "Remove Answer" })[2],
+    );
+
+    expect(screen.queryByLabelText("Answer 3")).not.toBeInTheDocument();
+    expect(
+      screen.queryByText("Invalid answer options."),
+    ).not.toBeInTheDocument();
+  });
+
+  test("disabling answer choices clears a stale backend error", async () => {
+    createBet.mockRejectedValueOnce(new Error("Invalid answer options."));
+
+    renderForm();
+    fillTitle();
+    toggleOptions();
+
+    fireEvent.click(screen.getByRole("radio", { name: "Yes" }));
+    submitForm();
+
+    expect(
+      await screen.findByText("Invalid answer options."),
+    ).toBeInTheDocument();
+
+    toggleOptions();
+
+    expect(screen.queryByRole("radio", { name: "Yes" })).toBeNull();
+    expect(
+      screen.queryByText("Invalid answer options."),
     ).not.toBeInTheDocument();
   });
 });

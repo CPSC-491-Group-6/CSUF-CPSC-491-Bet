@@ -80,6 +80,7 @@ function CreateBet() {
     if (optionLabels.length >= 20) return;
 
     setOptionLabels((previous) => [...previous, ""]);
+    setSubmitError("");
   };
 
   /**
@@ -101,6 +102,8 @@ function CreateBet() {
       ...previous,
       options: "",
     }));
+
+    setSubmitError("");
   };
 
   /**
@@ -471,11 +474,9 @@ function CreateBet() {
                 setErrors((previous) => ({
                   ...previous,
                   creatorSelection: "",
-                }));
-                setErrors((previous) => ({
-                  ...previous,
                   options: "",
                 }));
+                setSubmitError("");
               }}
             />{" "}
             Include Answer Choices
@@ -563,6 +564,7 @@ function CreateBet() {
                           ...previous,
                           creatorSelection: "",
                         }));
+                        setSubmitError("");
                       }}
                       style={{
                         width: "18px",
