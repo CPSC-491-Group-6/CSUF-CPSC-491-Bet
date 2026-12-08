@@ -26,18 +26,22 @@ function nonEmptyText(value) {
   return typeof value === "string" && value.trim() ? value.trim() : null;
 }
 
+
 function isFreeResponseBet(bet) {
+  if (bet.answer_type) {
+    return bet.answer_type === "free_response";
+  }
+
   return (
     nonEmptyText(bet.resolution_text) !== null ||
     nonEmptyText(bet.prediction_text) !== null ||
-    Array.isArray(bet.winning_user_ids) ||
-    (Array.isArray(bet.options) && bet.options.length === 0) ||
     (Array.isArray(bet.participants) &&
       bet.participants.some(
         (participant) => nonEmptyText(participant.prediction_text) !== null,
       ))
   );
 }
+
 
 function FreeResponsePredictions({ bet }) {
   const participants = Array.isArray(bet.participants)
