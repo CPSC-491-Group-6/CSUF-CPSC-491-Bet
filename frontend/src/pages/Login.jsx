@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { LockKeyhole, LogIn, Mail } from "lucide-react";
 import { useAuth } from "../context/useAuth";
@@ -8,11 +8,13 @@ function Login() {
   const [errors, setErrors] = useState({});
   const [status, setStatus] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const submissionLock = useRef(false);
   const { login } = useAuth();
   const navigate = useNavigate();
 
   const handleSubmit = async (event) => {
     event.preventDefault();
+    if (submissionLock.current) return;
     const formData = new FormData(event.currentTarget);
     const email = formData.get("email").trim();
     const password = formData.get("password");
@@ -24,6 +26,7 @@ function Login() {
     setStatus("");
     if (Object.keys(newErrors).length > 0) return;
 
+    submissionLock.current = true;
     setIsSubmitting(true);
     try {
       const response = await fetch("/api/auth/login", {
@@ -44,6 +47,7 @@ function Login() {
     } catch (error) {
       setStatus(error.message);
     } finally {
+      submissionLock.current = false;
       setIsSubmitting(false);
     }
   };

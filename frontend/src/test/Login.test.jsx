@@ -210,4 +210,88 @@ describe("SCRUM-730 Login Validation", () => {
 
     expect(authValue.login).not.toHaveBeenCalled();
   });
+  test("disables Login while a request is pending", async () => {
+    let resolveRequest;
+
+    fetchMock.mockImplementation(
+      () =>
+        new Promise((resolve) => {
+          resolveRequest = resolve;
+        }),
+    );
+
+    renderLogin();
+    fillLogin(validCredentials.email, validCredentials.password);
+    submitLogin();
+
+    expect(
+      screen.getByRole("button", { name: "Logging in..." }),
+    ).toBeDisabled();
+
+    resolveRequest({
+      ok: true,
+      json: async () => ({ user: testUser }),
+    });
+
+    await waitFor(() => {
+      expect(authValue.login).toHaveBeenCalledOnce();
+    });
+  });
+
+  test("prevents overlapping Login submissions", async () => {
+    let resolveRequest;
+
+    fetchMock.mockImplementation(
+      () =>
+        new Promise((resolve) => {
+          resolveRequest = resolve;
+        }),
+    );
+
+    renderLogin();
+    fillLogin(validCredentials.email, validCredentials.password);
+
+    const form = screen.getByLabelText("Email").closest("form");
+
+    fireEvent.submit(form);
+    fireEvent.submit(form);
+
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+
+    resolveRequest({
+      ok: true,
+      json: async () => ({ user: testUser }),
+    });
+
+    await waitFor(() => {
+      expect(authValue.login).toHaveBeenCalledOnce();
+    });
+  });
+
+  test("allows Login retry after a network failure", async () => {
+    fetchMock
+      .mockRejectedValueOnce(new Error("Network unavailable"))
+      .mockResolvedValueOnce({
+        ok: true,
+        json: async () => ({ user: testUser }),
+      });
+
+    renderLogin();
+    fillLogin(validCredentials.email, validCredentials.password);
+    submitLogin();
+
+    expect(await screen.findByText("Network unavailable")).toBeInTheDocument();
+
+    expect(screen.getByRole("button", { name: "Login" })).toBeEnabled();
+
+    expect(authValue.login).not.toHaveBeenCalled();
+
+    submitLogin();
+
+    await waitFor(() => {
+      expect(authValue.login).toHaveBeenCalledWith(testUser);
+    });
+
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
 });

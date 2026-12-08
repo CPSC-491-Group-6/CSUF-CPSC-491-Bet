@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import {
   LockKeyhole,
@@ -14,10 +14,12 @@ function Register() {
   const [status, setStatus] = useState("");
   const [statusType, setStatusType] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const submissionLock = useRef(false);
 
   const handleSubmit = async (event) => {
     event.preventDefault();
 
+    if (submissionLock.current) return;
     const form = event.currentTarget;
     const formData = new FormData(form);
     const username = formData.get("username").trim();
@@ -49,6 +51,7 @@ function Register() {
     setStatusType("");
     if (Object.keys(newErrors).length > 0) return;
 
+    submissionLock.current = true;
     setIsSubmitting(true);
     try {
       const response = await fetch("/api/auth/register", {
@@ -72,6 +75,7 @@ function Register() {
       setStatus(error.message);
       setStatusType("error");
     } finally {
+      submissionLock.current = false;
       setIsSubmitting(false);
     }
   };

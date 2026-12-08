@@ -302,4 +302,92 @@ describe("SCRUM-730 Registration Validation", () => {
       screen.queryByText("Username must contain at least 3 characters."),
     ).not.toBeInTheDocument();
   });
+  test("disables Register while a request is pending", async () => {
+    let resolveRequest;
+
+    fetchMock.mockImplementation(
+      () =>
+        new Promise((resolve) => {
+          resolveRequest = resolve;
+        }),
+    );
+
+    renderRegister();
+    fillRegistration();
+    submitRegistration();
+
+    expect(
+      screen.getByRole("button", { name: "Registering..." }),
+    ).toBeDisabled();
+
+    resolveRequest({
+      ok: true,
+      json: async () => ({ user: testUser }),
+    });
+
+    expect(
+      await screen.findByText(
+        `Registration successful for ${testUser.username}. You can now log in.`,
+      ),
+    ).toBeInTheDocument();
+  });
+
+  test("prevents overlapping Registration submissions", async () => {
+    let resolveRequest;
+
+    fetchMock.mockImplementation(
+      () =>
+        new Promise((resolve) => {
+          resolveRequest = resolve;
+        }),
+    );
+
+    renderRegister();
+    fillRegistration();
+
+    const form = screen.getByLabelText("Email").closest("form");
+
+    fireEvent.submit(form);
+    fireEvent.submit(form);
+
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+
+    resolveRequest({
+      ok: true,
+      json: async () => ({ user: testUser }),
+    });
+
+    expect(
+      await screen.findByText(
+        `Registration successful for ${testUser.username}. You can now log in.`,
+      ),
+    ).toBeInTheDocument();
+  });
+
+  test("allows Registration retry after a network failure", async () => {
+    fetchMock
+      .mockRejectedValueOnce(new Error("Network unavailable"))
+      .mockResolvedValueOnce({
+        ok: true,
+        json: async () => ({ user: testUser }),
+      });
+
+    renderRegister();
+    fillRegistration();
+    submitRegistration();
+
+    expect(await screen.findByText("Network unavailable")).toBeInTheDocument();
+
+    expect(screen.getByRole("button", { name: "Register" })).toBeEnabled();
+
+    submitRegistration();
+
+    expect(
+      await screen.findByText(
+        `Registration successful for ${testUser.username}. You can now log in.`,
+      ),
+    ).toBeInTheDocument();
+
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
 });
